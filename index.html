@@ -245,7 +245,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast("保存できなかった（端末の空き容量を確認）"); return false; } };
 let data = load(K_DATA, {fetchedAt:null, cinemas:[]});
 let user = load(K_USER, {});
-user.marks ||= {}; user.custom ||= []; user.closed ||= {}; user.names ||= {}; user.films ||= [];
+user.marks ||= {}; user.custom ||= []; user.closed ||= {}; user.names ||= {}; user.films ||= []; user.pending ||= [];
 let scope = {type:"all"};            // all | region(k) | pref(id)
 let fStatus = new Set();             // 空 = すべて
 let fKind = "all";                   // all | major | indie | チェーンのキー
@@ -254,7 +254,7 @@ let placing = false;
 let geo = null;
 let here = null;                     // 現在地 [緯度, 経度]
 let sortNear = false, query = "", selId = null;
-let pendingFilm = null;              // 「作品から記録」でえらんだ作品名
+let pendingFilm = null;              // 「作品から記録」でえらんだ作品 {t, d, at}
 const K_UI = "cinemamap.ui.v1";
 
 const $ = id => document.getElementById(id);
@@ -283,6 +283,38 @@ const saveUI = () => { try { localStorage.setItem(K_UI, JSON.stringify({scope, f
 const logOf = id => user.marks[id]?.log || [];
 const allLogs = () => Object.entries(user.marks).flatMap(([id, m]) => (m.log || []).map(l => ({...l, id})));
 function fillFilmList(){ $("filmList").innerHTML = user.films.map(f => `<option value="${esc(f[0])}">${f[1] || ""}</option>`).join(""); }
+function findCinemaByName(name){
+  const k = x => okey(x).replace("ローソン", ""), key = k(name), all = allCinemas();
+  let hit = all.filter(c => k(c.name) === key || (c.osm && k(c.osm) === key));
+  if (!hit.length) hit = all.filter(c => { const a = k(c.name); return a.length >= 4 && (a.includes(key) || key.includes(a)); });
+  if (hit.length > 1) hit = hit.filter(c => !isClosed(c));
+  return hit.length === 1 ? hit[0] : null;
+}
+function addLog(id, t, d){
+  const cur = user.marks[id] || {}, log = [...(cur.log || [])];
+  if (!log.some(l => l.t === t && (l.d || "") === (d || ""))) log.push(d ? {t, d} : {t});
+  log.sort((a, b) => (a.d || "").localeCompare(b.d || ""));
+  const next = {...cur, s:"watched", log};
+  if (d && d.length === 10 && (!cur.date || d < cur.date)) next.date = d;
+  user.marks[id] = next;
+}
+// 映画館名つきの鑑賞記録を取りこむ。名前で映画館が決まらないものは保留にして、あとで手でえらべるようにする
+function importLogs(logs){
+  let ok = 0, held = 0;
+  for (const [t, , d, at] of logs){
+    const c = findCinemaByName(at);
+    if (c){ addLog(c.id, t, d || ""); ok++; continue; }
+    if (!user.pending.some(p => p.t === t && p.d === (d || "") && p.at === at)) user.pending.push({t, d: d || "", at});
+    held++;
+  }
+  return [ok, held];
+}
+function resolvePending(){ // 映画館データが増えたら、保留にしていた記録をつけ直す
+  if (!user.pending.length) return;
+  const rest = [];
+  for (const p of user.pending){ const c = findCinemaByName(p.at); if (c) addLog(c.id, p.t, p.d); else rest.push(p); }
+  if (rest.length !== user.pending.length){ user.pending = rest; save(K_USER, user); }
+}
 function setHint(text){ $("placeText").textContent = text || ""; $("placeHint").hidden = !text; }
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
 
@@ -347,7 +379,7 @@ function parseOverpass(json){
   return out;
 }
 /* ---------- 大手チェーンは公式の劇場一覧で補正する ---------- */
-const CHAINS_VER = 1;
+const CHAINS_VER = 2;
 let official = null; // data/chains.json: [[チェーン, 館名, 緯度, 経度, 閉館なら1], ...]
 const distM = (a, b, c, d) => Math.hypot((d - b) * Math.cos((a + c) / 2 * Math.PI / 180), c - a) * 111195;
 const okey = x => nk(x).replace(/[()（）]/g, "").toLowerCase();
@@ -361,7 +393,8 @@ function applyOfficial(list){
     const src = c.osm || c.name, ck = okey(src), cc = chainOf(src), ct = otail(src, cc);
     const s = ck === o.k ? 2 : ((o.t.length >= 2 && ck.includes(o.t)) || (cc && ct.length >= 2 && o.k.includes(ct))) ? 1 : 0;
     const d = o.lat == null ? null : distM(o.lat, o.lon, c.lat, c.lon), same = cc === o.chain;
-    const ok = d == null ? (s === 2 || (s === 1 && same))
+    const ok = !o.chain ? (s === 2 && (d == null || d < 5000)) // チェーン以外の追加分は、同じ名前の地点があるときだけ重ねる
+      : d == null ? (s === 2 || (s === 1 && same))
       : s === 2 ? d < 5000
       : s === 1 ? d < (same ? 3000 : 400)
       : same ? d < 1200 : (!cc && d < 200);
@@ -440,7 +473,7 @@ async function updateData(btn, errEl){
   try {
     const list = applyOfficial(mergeData(data.cinemas.filter(c => !c.id.startsWith("o:")), await fetchCinemas()));
     data = {fetchedAt: new Date().toISOString(), cv: CHAINS_VER, cinemas: list};
-    save(K_DATA, data); save(K_USER, user);
+    save(K_DATA, data); resolvePending(); save(K_USER, user);
     toast(list.length + "館を取りこんだ");
     closeSheet(); renderAll();
   } catch (e){
@@ -799,7 +832,7 @@ function openCinema(id){
         <div class="seats">${STATUS.map(s => `<button class="seat ${s.k}" data-k="${s.k}" aria-pressed="${k === s.k}">${s.n.replace("行ったことある", "行った<br>ことある")}</button>`).join("")}</div></div>
       <div class="field"><span class="lb" id="lgHead"></span>
         <div id="lgList"></div>
-        <div class="logadd"><input type="text" id="lgT" list="filmList" placeholder="作品名" autocomplete="off" aria-label="作品名" value="${esc(pendingFilm || "")}"><input type="date" id="lgD" aria-label="観た日（任意）"><button class="btn" id="lgAdd">追加</button></div></div>
+        <div class="logadd"><input type="text" id="lgT" list="filmList" placeholder="作品名" autocomplete="off" aria-label="作品名" value="${esc(pendingFilm?.t || "")}"><input type="date" id="lgD" aria-label="観た日（任意）" value="${esc(pendingFilm?.d?.length === 10 ? pendingFilm.d : "")}"><button class="btn" id="lgAdd">追加</button></div></div>
       <div class="field"><label for="fDate">はじめて行った日（任意）</label><input type="date" id="fDate" value="${esc(m.date || "")}"></div>
       <div class="field"><label for="fMemo">メモ</label><textarea id="fMemo">${esc(m.memo || "")}</textarea></div>
       <label class="chk"><input type="checkbox" id="fClosed"${cl ? " checked" : ""}>閉館した映画館</label>
@@ -832,7 +865,11 @@ function openCinema(id){
     if (d && (!cur.date || d < cur.date)){ patch.date = d; $("fDate").value = d; }
     write(patch); drawLog();
     $("lgT").value = ""; $("lgD").value = "";
-    if (pendingFilm){ pendingFilm = null; setHint(""); }
+    if (pendingFilm){
+      const pf = pendingFilm;
+      if (pf.at) user.pending = user.pending.filter(x => !(x.t === pf.t && x.d === pf.d && x.at === pf.at));
+      pendingFilm = null; setHint(""); save(K_USER, user);
+    }
   });
   $("lgList").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -893,6 +930,7 @@ function openStats(){
       <h3>鑑賞ログ</h3>
       <p class="note" style="margin:0 0 8px">${logs.length}本を記録${years ? "（" + years + "）" : ""}${user.films.length ? `。Filmarksの${user.films.length}本のうち${done}本に映画館がついている` : ""}</p>
       ${user.films.length ? '<button class="btn ghost" id="stFilms">作品リストから記録する</button>' : '<p class="note">設定からFilmarksの作品リストを読みこむと、作品名をえらんで記録できる。</p>'}
+      ${user.pending.length ? `<h3>映画館が見つからなかった記録（${user.pending.length}件）</h3>${user.pending.map((p, i) => `<button class="row" data-pend="${i}"><span class="nm">${esc(p.t)}</span><span class="sub">${esc(p.at)}</span></button>`).join("")}<p class="note">タップして、地図かリストから映画館をえらぶ。載っていない映画館は設定から追加できる。</p>` : ""}
       ${perCinema ? `<h3>よく行く映画館</h3>${perCinema}` : ""}
       ${recent ? `<h3>最近の記録</h3>${recent}` : ""}
       ${wants ? `<h3>行きたい映画館</h3>${wants}` : ""}
@@ -900,10 +938,16 @@ function openStats(){
   $("stFilms")?.addEventListener("click", openFilms);
   $("sheet").querySelectorAll(".row").forEach(r => r.addEventListener("click", () => {
     if (r.dataset.id){ openCinema(r.dataset.id); return; }
+    if (r.dataset.pend){ pickCinemaFor({...user.pending[+r.dataset.pend]}); return; }
     fKind = r.dataset.kind; closeSheet(); renderFilters(); renderMap(); renderList();
   }));
 }
 
+function pickCinemaFor(pf){
+  pendingFilm = pf; placing = false; closeSheet();
+  setHint("「" + (pf.t.length > 14 ? pf.t.slice(0, 14) + "…" : pf.t) + "」を観た映画館をえらぶ");
+  window.scrollTo({top:0});
+}
 // Filmarksから読みこんだ作品の一覧。作品をえらんでから映画館をえらぶと、その映画館のログに入る
 function openFilms(){
   const where = new Map();
@@ -933,9 +977,7 @@ function openFilms(){
     const b = e.target.closest(".row"); if (!b) return;
     const f = user.films[+b.dataset.i], at = where.get(f[0]);
     if (at && byId.has(at)){ openCinema(at); return; }
-    pendingFilm = f[0]; placing = false; closeSheet();
-    setHint("「" + (f[0].length > 14 ? f[0].slice(0, 14) + "…" : f[0]) + "」を観た映画館をえらぶ");
-    window.scrollTo({top:0});
+    pickCinemaFor({t: f[0], d: ""});
   });
 }
 
@@ -974,7 +1016,7 @@ function openSettings(){
       <h3>載っていない映画館</h3>
       <button class="btn ghost" id="sAdd">地図をタップして追加する</button>
       <h3>Filmarksの作品リスト</h3>
-      <p class="note" style="margin:0 0 8px">${user.films.length ? user.films.length + "本を読みこみ済み。" : "まだ読みこんでいない。"}作品リストのファイルは、下の「読みこむ」からえらぶ。</p>
+      <p class="note" style="margin:0 0 8px">${user.films.length ? user.films.length + "本を読みこみ済み。" : "まだ読みこんでいない。"}作品リストのファイルは、下の「読みこむ」からえらぶ。映画館名つきの鑑賞記録が入っていれば、その映画館のログに入る（同じ記録を二重には入れない）。</p>
       <h3>記録のバックアップ</h3>
       <div class="actions"><button class="btn ghost" id="sExport">書き出す</button><button class="btn ghost" id="sImport">読みこむ</button><input type="file" id="sFile" accept="application/json,.json" hidden></div>
       <p class="note">記録はこの端末のブラウザにだけ保存される。機種変更の前に書き出しておこう。</p>
@@ -993,12 +1035,14 @@ function openSettings(){
       const j = JSON.parse(await f.text());
       if (j.app === "cinema-map-films" && Array.isArray(j.films)){ // 作品リストは、記録を置きかえずに足す
         user.films = j.films.filter(f => Array.isArray(f) && typeof f[0] === "string").map(f => [f[0], f[1] || null, f[2] ?? null]);
-        save(K_USER, user); fillFilmList(); closeSheet(); toast("作品リスト" + user.films.length + "本を読みこんだ");
+        const [ok, held] = Array.isArray(j.logs) ? importLogs(j.logs) : [0, 0];
+        save(K_USER, user); fillFilmList(); closeSheet(); renderAll();
+        toast("作品" + user.films.length + "本" + (ok + held ? "、映画館での鑑賞" + (ok + held) + "件を読みこんだ" + (held ? "（うち" + held + "件は映画館が見つからず保留）" : "") : "を読みこんだ"));
         return;
       }
       if (j.app !== "cinema-map" || !j.user || typeof j.user.marks !== "object") throw new Error("このアプリの書き出しファイルではない");
       if (!confirm("いまの記録を、読みこんだ内容で置きかえる？")) return;
-      user = {marks:j.user.marks || {}, custom:Array.isArray(j.user.custom) ? j.user.custom : [], closed:j.user.closed || {}, names:j.user.names || {}, films:Array.isArray(j.user.films) ? j.user.films : user.films};
+      user = {marks:j.user.marks || {}, custom:Array.isArray(j.user.custom) ? j.user.custom : [], closed:j.user.closed || {}, names:j.user.names || {}, films:Array.isArray(j.user.films) ? j.user.films : user.films, pending:Array.isArray(j.user.pending) ? j.user.pending : []};
       save(K_USER, user); fillFilmList(); closeSheet(); renderAll(); toast("記録を読みこんだ");
     } catch (err){ toast("読みこめなかった（" + err.message + "）"); }
   };
@@ -1030,8 +1074,9 @@ fetch("data/japan.json").then(r => r.json()).then(g => {
     // 保存済みのデータにも、取りこみ直さずに公式一覧の補正をかける
     if (data.cinemas.length && data.cv !== CHAINS_VER){
       data = {...data, cv: CHAINS_VER, cinemas: applyOfficial(data.cinemas)};
-      save(K_DATA, data); save(K_USER, user); renderAll();
+      save(K_DATA, data); save(K_USER, user);
     }
+    resolvePending(); renderAll();
   }).catch(() => {});
 }).catch(() => toast("都道府県の地図データを読みこめなかった"));
 </script>
