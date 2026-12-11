@@ -193,7 +193,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast("保存できなかった（端末の空き容量を確認）"); return false; } };
 let data = load(K_DATA, {fetchedAt:null, cinemas:[]});
 let user = load(K_USER, {});
-user.marks ||= {}; user.custom ||= []; user.closed ||= {};
+user.marks ||= {}; user.custom ||= []; user.closed ||= {}; user.names ||= {};
 let scope = {type:"all"};            // all | region(k) | pref(id)
 let fStatus = new Set();             // 空 = すべて
 let fKind = "all";                   // all | major | indie | チェーンのキー
@@ -205,7 +205,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusOf = c => user.marks[c.id]?.s || "none";
 const isClosed = c => (c.id in user.closed) ? user.closed[c.id] : !!c.closed;
-const allCinemas = () => data.cinemas.concat(user.custom);
+const allCinemas = () => data.cinemas.map(c => user.names[c.id] ? {...c, name:user.names[c.id]} : c).concat(user.custom);
 const inScope = c => scope.type === "all" ? true
   : scope.type === "pref" ? c.pref === scope.id
   : (() => { const r = REGIONS.find(r => r.k === scope.k); return c.pref >= r.a && c.pref <= r.b; })();
@@ -239,12 +239,29 @@ function prefAt(lat, lon){
 
 /* ---------- 映画館データの取りこみ（OpenStreetMap） ---------- */
 function chainOf(text){ const t = text.normalize("NFKC"); return CHAINS.find(c => c.re.test(t))?.k || ""; }
+const nk = x => x.normalize("NFKC").replace(/[\s・]/g, "");
+function nameOf(t){
+  // OSMでは name がチェーン名だけで、館名が branch や official_name に入っていることが多い
+  const cands = [t.name, t["name:ja"]].map(x => (x || "").trim()).filter(Boolean);
+  if (!cands.length && t.old_name) cands.push(t.old_name.trim());
+  for (const o of [t["official_name:ja"], t.official_name]){
+    const v = (o || "").trim();
+    if (v && cands.some(c => nk(v).startsWith(nk(c)))) cands.push(v);
+  }
+  let n = cands.filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c)).sort((a, b) => nk(b).length - nk(a).length)[0] || cands[0] || "";
+  n = n.replace(/\s*[（(][A-Za-z0-9 .,'&\-]+[)）]\s*$/, "").replace(/\u3000/g, " ");
+  const branch = (t["branch:ja"] || t.branch || "").trim();
+  const bare = CHAINS.some(c => nk(n.normalize("NFKC").replace(c.re, "")) === "");
+  const extra = branch || (bare ? (t["addr:city"] || "").trim() : "");
+  if (extra && !nk(n).includes(nk(extra))) n += " " + extra;
+  return n;
+}
 function parseOverpass(json){
   const out = [];
   for (const el of json.elements || []){
     const t = el.tags || {};
     const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
-    const name = (t["name:ja"] || t.name || t.old_name || "").trim();
+    const name = nameOf(t);
     if (!name || lat == null || lon == null) continue;
     const pref = prefAt(lat, lon);
     if (!pref) continue;
@@ -274,11 +291,16 @@ function mergeData(prev, next){
 }
 async function fetchCinemas(){
   let lastErr;
-  for (const url of OVERPASS){
+  // 公開サーバーは混んでいると断られるので、間をあけて何度か試す
+  for (let i = 0; i < 6; i++){
+    const url = OVERPASS[i % OVERPASS.length];
+    if (i) await new Promise(r => setTimeout(r, 3000 * i));
     try {
       const res = await fetch(url, {method:"POST", body:"data=" + encodeURIComponent(QUERY), headers:{"Content-Type":"application/x-www-form-urlencoded"}});
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const list = parseOverpass(await res.json());
+      if (!res.ok) throw new Error(res.status === 429 || res.status >= 500 ? "サーバーが混雑中" : "HTTP " + res.status);
+      const text = await res.text();
+      if (!text.trimStart().startsWith("{")) throw new Error("サーバーが不調");
+      const list = parseOverpass(JSON.parse(text));
       if (list.length < 50) throw new Error("取得件数が少なすぎる（" + list.length + "件）");
       return list;
     } catch (e){ lastErr = e; }
@@ -287,7 +309,7 @@ async function fetchCinemas(){
 }
 async function updateData(btn, errEl){
   const label = btn.textContent;
-  btn.disabled = true; btn.textContent = "取りこみ中…（1分ほどかかることがある）";
+  btn.disabled = true; btn.textContent = "取りこみ中…（1〜3分かかることがある）";
   if (errEl) errEl.textContent = "";
   try {
     const list = mergeData(data.cinemas, await fetchCinemas());
@@ -470,6 +492,7 @@ function openCinema(id){
       <h2>${esc(c.name)}</h2><p>${PREFS[c.pref-1]}　${esc(kind)}${cl ? "　閉館" : ""}${custom ? "　自分で追加" : ""}</p></div>
     <div class="perf" aria-hidden="true"></div>
     <div class="stub-body">
+      <div class="field"><label for="fName">名前（地図データの名前が違うときは直せる）</label><input type="text" id="fName" value="${esc(c.name)}" autocomplete="off"></div>
       <div class="field"><span class="lb">この映画館は</span>
         <div class="seats">${STATUS.map(s => `<button class="seat ${s.k}" data-k="${s.k}" aria-pressed="${k === s.k}">${s.n.replace("行ったことある", "行った<br>ことある")}</button>`).join("")}</div></div>
       <div class="field"><label for="fDate">はじめて行った日（任意）</label><input type="date" id="fDate" value="${esc(m.date || "")}"></div>
@@ -490,6 +513,14 @@ function openCinema(id){
     const b = e.target.closest(".seat"); if (!b) return;
     sheet.querySelectorAll(".seat").forEach(x => x.setAttribute("aria-pressed", x === b));
     write({s: b.dataset.k});
+  });
+  $("fName").addEventListener("change", e => {
+    const v = e.target.value.trim();
+    if (custom){ if (v) c.name = v; }
+    else { const orig = data.cinemas.find(x => x.id === id)?.name; if (!v || v === orig) delete user.names[id]; else user.names[id] = v; }
+    const now = allCinemas().find(x => x.id === id).name;
+    e.target.value = now; sheet.querySelector(".stub-head h2").textContent = now;
+    save(K_USER, user); renderMap(); renderList();
   });
   $("fDate").addEventListener("change", e => write({date: e.target.value}));
   $("fMemo").addEventListener("change", e => write({memo: e.target.value.trim()}));
@@ -556,7 +587,7 @@ function openSettings(){
       const j = JSON.parse(await f.text());
       if (j.app !== "cinema-map" || !j.user || typeof j.user.marks !== "object") throw new Error("このアプリの書き出しファイルではない");
       if (!confirm("いまの記録を、読みこんだ内容で置きかえる？")) return;
-      user = {marks:j.user.marks || {}, custom:Array.isArray(j.user.custom) ? j.user.custom : [], closed:j.user.closed || {}};
+      user = {marks:j.user.marks || {}, custom:Array.isArray(j.user.custom) ? j.user.custom : [], closed:j.user.closed || {}, names:j.user.names || {}};
       save(K_USER, user); closeSheet(); renderAll(); toast("記録を読みこんだ");
     } catch (err){ toast("読みこめなかった（" + err.message + "）"); }
   };
