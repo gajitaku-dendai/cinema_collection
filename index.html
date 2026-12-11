@@ -24,7 +24,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:var(--body);color:var(--ink);background:var(--paper);font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+body{font-family:var(--body);color:var(--ink);background:var(--paper);font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%;padding-bottom:calc(58px + env(safe-area-inset-bottom));overflow-x:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--want);outline-offset:2px}
@@ -36,8 +36,8 @@ button{cursor:pointer}
 .tally{margin-left:auto;font-size:12.5px;text-align:right;line-height:1.35;opacity:.92;background:none;border:0;color:#fff;padding:0}
 .tally b{font-family:var(--display);font-weight:400;font-size:17px;margin:0 2px}
 .gear{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;align-self:center}
-.scope{display:flex;gap:6px;margin-top:9px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.scope::-webkit-scrollbar{display:none}
+.scope{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;padding-bottom:2px}
+body:not(.pg-map) .scope{display:none}
 .scope button,.scope select{flex:none;background:rgba(255,255,255,.1);color:#fff;border:1px solid transparent;border-radius:999px;padding:5px 12px;font-size:13px}
 .scope select{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 .scope select option{color:#000}
@@ -45,7 +45,7 @@ button{cursor:pointer}
 .scope select.on{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%)}
 
 #map{height:56vh;min-height:300px;background:#F7F8FA;z-index:1}
-body.map-big #map{height:calc(100dvh - var(--hh,100px))}
+body.map-big #map{height:calc(100dvh - var(--hh,100px) - 58px - env(safe-area-inset-bottom))}
 .leaflet-tile-pane{filter:saturate(.55) contrast(.9);opacity:.55}
 body.scope-all .leaflet-tile-pane{opacity:.3}
 .leaflet-container{font-family:var(--body)}
@@ -81,8 +81,7 @@ body:not(.scope-all) .maphint{display:none}
 .place-hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 110px);z-index:1500;background:var(--ink);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(27,32,56,.35)}
 .place-hint button{background:none;border:0;color:#fff;text-decoration:underline;padding:0}
 
-.frow{display:flex;gap:6px;padding:8px 14px 0;overflow-x:auto;scrollbar-width:none;align-items:center}
-.frow::-webkit-scrollbar{display:none}
+.frow{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0;align-items:center}
 .seg{display:flex;flex:none;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
 .filters .seg button{border:0;border-radius:0;padding:6px 13px;font-weight:700;background:var(--card);color:var(--ink)}
 .filters .seg button+button{border-left:1.5px solid var(--ink)}
@@ -97,9 +96,46 @@ body:not(.scope-all) .maphint{display:none}
 .lg button{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:var(--paper);line-height:1}
 .logadd{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .logadd input[type=text]{flex:1 1 100%;font-size:16px}
-.logadd input[type=date]{flex:1 1 140px;width:auto}
+.logadd input[type=date]{flex:1 1 140px;width:auto;min-width:0}
+.field input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:40px}
 .logadd .btn{flex:none;padding:8px 16px}
-.stat-big{display:flex;gap:20px;margin-bottom:4px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:none;padding:8px 0 7px;font-size:11.5px;font-weight:700;color:var(--ink-soft);display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabs svg{width:22px;height:22px}
+.tabs button[aria-current="page"]{color:var(--watched)}
+.page{padding:12px 14px 24px;max-width:860px;margin:0 auto}
+.lgsum{font-size:13px;color:var(--ink-soft);margin:0 0 8px}
+.lgtools{display:flex;gap:6px;margin-bottom:4px}
+.lgtools input{flex:1;min-width:0;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--card)}
+.lgtools select{flex:none;border:1.5px solid var(--line);border-radius:10px;padding:7px 8px;background:var(--card);font-size:14px}
+.mhead{font-size:13px;font-weight:700;color:var(--ink-soft);margin:16px 0 4px;display:flex;justify-content:space-between}
+.lrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:0;border-bottom:1px solid var(--paper);padding:9px 12px}
+.lrow .dd{flex:none;width:42px;font-family:var(--display);font-size:13px;color:var(--ink-soft)}
+.lrow .tt{flex:1;min-width:0}
+.lrow .tt b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .tt span{display:block;font-size:12px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .sc{flex:none;font-size:12.5px;color:#8A5F00;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chips button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700}
+.chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 8px}
+.card .row{padding-left:0;padding-right:0}
+.rk{display:flex;align-items:center;gap:8px;padding:6px 0;width:100%;background:none;border:0;text-align:left}
+.rk .no{flex:none;width:20px;font-family:var(--display);font-size:13px;color:var(--ink-soft);text-align:center}
+.rk .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.rk .bar2{flex:none;width:56px;height:8px;border-radius:4px;background:var(--paper);overflow:hidden}
+.rk .bar2 i{display:block;height:100%;background:var(--watched)}
+.rk .v{flex:none;min-width:40px;text-align:right;font-size:12.5px;color:var(--ink-soft)}
+.cols{display:flex;align-items:flex-end;gap:4px;height:120px}
+.cols div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10.5px;color:var(--ink-soft)}
+.cols i{display:block;width:100%;max-width:28px;background:var(--watched);border-radius:3px 3px 0 0;min-height:1px}
+.cols b{font-weight:500;font-size:10.5px;color:var(--ink)}
+.facts{margin:0;padding:0;list-style:none}
+.facts li{padding:6px 0;border-bottom:1px solid var(--paper);font-size:14px}
+.facts li:last-child{border-bottom:0}
+.shareimg{width:100%;max-width:340px;border-radius:12px;display:block;margin:12px auto 10px;box-shadow:0 2px 10px rgba(27,32,56,.25)}
+.stat-big{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:4px}
 .stat-big div{font-size:12.5px;color:var(--ink-soft)}
 .stat-big b{display:block;font-family:var(--display);font-weight:400;font-size:26px;color:var(--ink);line-height:1.25}
 .sheet .row{padding-left:2px;padding-right:2px;border-bottom:1px solid var(--paper)}
@@ -130,7 +166,7 @@ body:not(.scope-all) .maphint{display:none}
 .err{color:var(--watched);font-size:13px;margin-top:10px}
 
 .shade{position:fixed;inset:0;background:rgba(27,32,56,.45);z-index:2000}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2001;max-width:560px;margin:0 auto;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:16px 16px 0 0;padding:0 0 calc(env(safe-area-inset-bottom) + 18px);animation:up .22s ease-out}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2001;max-width:560px;margin:0 auto;max-height:88vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;background:var(--card);border-radius:16px 16px 0 0;padding:0 0 calc(env(safe-area-inset-bottom) + 18px);animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
 .stub-head{padding:18px 18px 16px;position:relative}
@@ -162,7 +198,7 @@ body:not(.scope-all) .maphint{display:none}
 .note{font-size:12.5px;color:var(--ink-soft);margin:6px 0 0}
 .set h3{font-size:14px;margin:18px 0 6px}
 .set h3:first-child{margin-top:0}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);z-index:3000;background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);z-index:3000;background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:90vw}
 @media (min-width:860px){
   #map{height:58vh}
   .list,.filters,.tools{max-width:860px;margin:0 auto}
@@ -179,6 +215,7 @@ body:not(.scope-all) .maphint{display:none}
   <nav class="scope" id="scope" aria-label="表示エリア"></nav>
 </header>
 
+<div id="pgMap">
 <div id="map"></div>
 <div class="place-hint" id="placeHint" hidden><span id="placeText">追加する場所を地図でタップ</span><button id="placeCancel">やめる</button></div>
 <datalist id="filmList"></datalist>
@@ -190,6 +227,14 @@ body:not(.scope-all) .maphint{display:none}
   <button id="tRand">おまかせ1館</button>
 </div>
 <main class="list" id="list"></main>
+</div>
+<div class="page" id="pgLog" hidden></div>
+<div class="page" id="pgStats" hidden></div>
+<nav class="tabs" id="tabs" aria-label="ページ">
+  <button data-p="map" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg>マップ</button>
+  <button data-p="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5V6h16v2.5a2 2 0 0 0 0 4V18H4v-5.5a2 2 0 0 0 0-4z"/><path d="M14.5 6v12" stroke-dasharray="2 2.5"/></svg>ログ</button>
+  <button data-p="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>記録</button>
+</nav>
 
 <div class="shade" id="shade" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></section>
@@ -254,6 +299,7 @@ let placing = false;
 let geo = null;
 let here = null;                     // 現在地 [緯度, 経度]
 let sortNear = false, query = "", selId = null;
+let page = "map", statYear = "", logQ = "", logY = "";
 let pendingFilm = null;              // 「作品から記録」でえらんだ作品 {t, d, at}
 const K_UI = "cinemamap.ui.v1";
 
@@ -671,9 +717,21 @@ function fitScope(){
   });
   if (b) map.fitBounds(b);
 }
+function setPage(p){
+  page = p;
+  for (const k of ["map", "log", "stats"]) document.body.classList.toggle("pg-" + k, k === p);
+  $("pgMap").hidden = p !== "map"; $("pgLog").hidden = p !== "log"; $("pgStats").hidden = p !== "stats";
+  $("tabs").querySelectorAll("button").forEach(b => b.dataset.p === p ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  setHH(); window.scrollTo({top:0});
+  if (p === "map"){ map.invalidateSize(); layoutLabels(); }
+  else if (p === "log") renderLog();
+  else renderStats();
+}
+function refreshPage(){ if (page === "log") drawLogBody(); else if (page === "stats") renderStats(); }
 function setScope(s){ scope = s; selId = null; if (selRing){ selRing.remove(); selRing = null; } renderScope(); fitScope(); renderMap(); renderList(); }
 function showOnMap(c){
   closeSheet();
+  if (page !== "map") setPage("map");
   selId = c.id;
   if (!inScope(c) || scope.type === "all"){ scope = {type:"pref", id:c.pref}; renderScope(); renderMap(); renderList(); }
   window.scrollTo({top:0});
@@ -697,7 +755,8 @@ function renderTally(){
   const prefs = new Set(all.filter(c => ["watched","visited"].includes(statusOf(c))).map(c => c.pref));
   $("tally").innerHTML = `鑑賞済み<b>${watched.length}</b>館${closedW ? `（閉館${closedW}）` : ""}<br>都道府県<b>${prefs.size}</b>/47 ›`;
 }
-$("tally").addEventListener("click", () => openStats());
+$("tally").addEventListener("click", () => setPage("stats"));
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setPage(b.dataset.p); });
 function renderScope(){
   const el = $("scope");
   el.innerHTML = `<button data-s="all" aria-pressed="${scope.type === "all"}">全国</button>`
@@ -846,7 +905,7 @@ function openCinema(id){
   const write = patch => {
     const cur = {...(user.marks[id] || {}), ...patch};
     if ((!cur.s || cur.s === "none") && !cur.date && !cur.memo && !(cur.log || []).length) delete user.marks[id]; else user.marks[id] = cur;
-    save(K_USER, user); renderTally(); renderMap(); renderList();
+    save(K_USER, user); renderTally(); renderMap(); renderList(); refreshPage();
   };
   // ここで観た作品
   const drawLog = () => {
@@ -902,49 +961,226 @@ function openCinema(id){
   });
 }
 
-function openStats(){
-  const all = allCinemas(), open = all.filter(c => !isClosed(c));
-  const cnt = (list, k) => list.filter(c => statusOf(c) === k).length;
-  const prefs = new Set(all.filter(c => statusOf(c) === "watched").map(c => c.pref)).size;
-  const groups = [{k:"all", n:"すべて", list:open}, ...CHAINS.map(ch => ({k:ch.k, n:ch.n, list:open.filter(c => c.chain === ch.k)})), {k:"indie", n:"ミニシアター他", list:open.filter(c => !c.chain)}];
-  const rows = groups.filter(g => g.list.length).map(g => {
-    const w = cnt(g.list, "watched"), pct = w / g.list.length * 100;
-    return `<button class="row" data-kind="${g.k}"><span class="nm">${g.n}</span><span class="bar"><i style="width:${pct}%"></i></span><span class="sub">${w}/${g.list.length}館</span></button>`;
+/* ---------- ログ（観た作品の一覧） ---------- */
+function logEntries(){
+  const byId = new Map(allCinemas().map(c => [c.id, c])), score = new Map();
+  for (const f of user.films) if (!score.has(f[0])) score.set(f[0], f[2]); // 同名の作品は新しい方のスコアを使う
+  return allLogs().filter(l => byId.has(l.id)).map(l => ({...l, c: byId.get(l.id), sc: score.get(l.t) ?? null}));
+}
+const foldText = x => nk(x).toLowerCase().replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 96));
+function renderLog(){
+  const all = logEntries();
+  const years = [...new Set(all.filter(l => l.d).map(l => l.d.slice(0, 4)))].sort().reverse();
+  if (logY && !years.includes(logY)) logY = "";
+  $("pgLog").innerHTML = `
+    <div class="lgtools">
+      <input type="search" id="lgQ" placeholder="作品名・映画館でさがす" autocomplete="off" aria-label="作品名・映画館でさがす" value="${esc(logQ)}">
+      <select id="lgY" aria-label="年でしぼる"><option value="">すべての年</option>${years.map(y => `<option value="${y}"${y === logY ? " selected" : ""}>${y}年</option>`).join("")}</select>
+    </div>
+    <p class="lgsum" id="lgSum"></p>
+    <div id="lgBody"></div>
+    <div class="actions" style="margin-top:16px"><button class="btn" id="lgNew">記録を足す</button></div>`;
+  $("lgQ").addEventListener("input", e => { logQ = e.target.value.trim(); drawLogBody(); });
+  $("lgY").addEventListener("change", e => { logY = e.target.value; drawLogBody(); });
+  $("lgNew").addEventListener("click", () => {
+    if (user.films.length){ openFilms(); return; }
+    setPage("map"); toast("映画館をえらんで「ここで観た作品」に足してね");
+  });
+  drawLogBody();
+}
+function drawLogBody(){
+  const el = $("lgBody"); if (!el) return;
+  const all = logEntries(), q = foldText(logQ);
+  const list = all.filter(l => (!logY || (l.d || "").startsWith(logY)) && (!q || foldText(l.t).includes(q) || foldText(l.c.name).includes(q)))
+    .sort((a, b) => (b.d || "").localeCompare(a.d || "") || a.t.localeCompare(b.t, "ja"));
+  $("lgSum").textContent = all.length ? `映画館で観た作品 ${list.length}本・${new Set(list.map(l => l.id)).size}館` + (list.length !== all.length ? `（全${all.length}本中）` : "") : "";
+  if (!all.length){
+    el.innerHTML = `<div class="empty"><h2>まだログがない</h2><p>映画館の詳細にある「ここで観た作品」に足すか、設定からFilmarksの作品リストを読みこむと、ここに観た順で並ぶ。</p></div>`;
+    return;
+  }
+  if (!list.length){ el.innerHTML = `<div class="empty"><p style="margin:0">この条件に合う記録はない。</p></div>`; return; }
+  const groups = new Map();
+  for (const l of list){ const k = l.d ? l.d.slice(0, 7) : ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); }
+  el.innerHTML = [...groups].map(([k, ls]) => {
+    const head = !k ? "日付なし" : k.length === 7 ? `${k.slice(0, 4)}年${+k.slice(5)}月` : `${k}年`;
+    return `<div class="mhead"><span>${head}</span><span>${ls.length}本</span></div><div class="grp">${ls.map(l =>
+      `<button class="lrow" data-id="${esc(l.id)}"><span class="dd">${l.d && l.d.length === 10 ? `${+l.d.slice(5, 7)}/${+l.d.slice(8)}` : "—"}</span><span class="tt"><b>${esc(l.t)}</b><span>${esc(l.c.name)}</span></span>${l.sc != null ? `<span class="sc">★${l.sc.toFixed(1)}</span>` : ""}</button>`).join("")}</div>`;
   }).join("");
+}
+$("pgLog").addEventListener("click", e => { const b = e.target.closest(".lrow"); if (b) openCinema(b.dataset.id); });
+
+/* ---------- 記録（ランキング・集計・シェア） ---------- */
+const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+function periodLogs(){ const all = logEntries(); return statYear ? all.filter(l => (l.d || "").startsWith(statYear)) : all; }
+function rankRows(pairs, unit, max, attr){
+  const top = Math.max(1, ...pairs.map(p => p[1]));
+  return pairs.slice(0, max).map(([name, v, id], i) => `<button class="rk"${id ? ` ${attr}="${esc(id)}"` : " disabled"}><span class="no">${i + 1}</span><span class="nm">${esc(name)}</span><span class="bar2"><i style="width:${v / top * 100}%"></i></span><span class="v">${Number.isInteger(v) ? v : v.toFixed(2)}${unit}</span></button>`).join("");
+}
+function colChart(pairs){
+  const top = Math.max(1, ...pairs.map(p => p[1]));
+  return `<div class="cols">${pairs.map(([k, v]) => `<div><b>${v || ""}</b><i style="height:${v / top * 78}%"></i>${k}</div>`).join("")}</div>`;
+}
+const countBy = (list, key) => [...list.reduce((m, x) => { const k = key(x); return k == null ? m : m.set(k, (m.get(k) || 0) + 1); }, new Map())];
+function renderStats(){
+  const all = allCinemas(), open = all.filter(c => !isClosed(c)), byId = new Map(all.map(c => [c.id, c]));
+  const cnt = (list, k) => list.filter(c => statusOf(c) === k).length;
+  const allLg = logEntries(), years = [...new Set(allLg.filter(l => l.d).map(l => l.d.slice(0, 4)))].sort().reverse();
+  if (statYear && !years.includes(statYear)) statYear = "";
+  const logs = periodLogs(), full = logs.filter(l => l.d && l.d.length === 10);
+  let h = "";
+  if (years.length) h += `<div class="chips" role="group" aria-label="期間"><button data-year="" aria-pressed="${!statYear}">全期間</button>${years.map(y => `<button data-year="${y}" aria-pressed="${y === statYear}">${y}年</button>`).join("")}</div>`;
+  // まとめの数字
+  const lgCin = new Set(logs.map(l => l.id)), lgPref = new Set(logs.map(l => l.c.pref));
+  const prefsAll = new Set(all.filter(c => statusOf(c) === "watched").map(c => c.pref));
+  h += `<div class="card"><div class="stat-big">${statYear
+    ? `<div><b>${logs.length}</b>映画館で観た本数</div><div><b>${lgCin.size}</b>行った映画館</div><div><b>${lgPref.size}</b>都道府県</div>`
+    : `<div><b>${allLg.length}</b>映画館で観た本数</div><div><b>${cnt(all, "watched")}</b>鑑賞済みの映画館</div><div><b>${prefsAll.size}</b>都道府県</div><div><b>${cnt(all, "want")}</b>行きたい</div>`}</div>
+    <div class="actions" style="margin-top:10px"><button class="btn" id="stShare">シェア画像をつくる</button></div><div id="shareBox"></div></div>`;
+  if (logs.length){
+    // 時期
+    if (statYear){
+      const m = countBy(full.concat(logs.filter(l => l.d && l.d.length === 7)), l => +l.d.slice(5, 7));
+      h += `<div class="card"><h2>月ごとの本数</h2>${colChart(Array.from({length:12}, (_, i) => [i + 1 + "月", (m.find(x => x[0] === i + 1) || [0, 0])[1]]))}</div>`;
+    } else if (years.length){
+      const y = new Map(countBy(allLg.filter(l => l.d), l => l.d.slice(0, 4)));
+      h += `<div class="card"><h2>年ごとの本数</h2>${colChart([...years].reverse().map(k => [k, y.get(k) || 0]))}</div>`;
+    }
+    // ランキング
+    const perC = countBy(logs, l => l.id).sort((a, b) => b[1] - a[1]).map(([id, n]) => [shortName(byId.get(id)), n, id]);
+    h += `<div class="card"><h2>よく行く映画館</h2>${rankRows(perC, "本", 10, "data-id")}</div>`;
+    const perCh = countBy(logs, l => l.c.chain || "indie").sort((a, b) => b[1] - a[1]).map(([k, n]) => [k === "indie" ? "ミニシアター他" : CHAIN_NAME[k], n, k]);
+    h += `<div class="card"><h2>チェーン別</h2>${rankRows(perCh, "本", 9, "data-kind")}</div>`;
+    const perP = countBy(logs, l => l.c.pref).sort((a, b) => b[1] - a[1]).map(([p, n]) => [PREFS[p - 1], n, String(p)]);
+    h += `<div class="card"><h2>都道府県別</h2>${rankRows(perP, "本", 8, "data-pref")}</div>`;
+    if (full.length){
+      const wd = new Map(countBy(full, l => new Date(l.d + "T00:00:00").getDay()));
+      h += `<div class="card"><h2>曜日ごとの本数</h2>${colChart([1, 2, 3, 4, 5, 6, 0].map(d => [WEEK[d], wd.get(d) || 0]))}</div>`;
+    }
+    // スコア（Filmarksの自分のスコア）
+    const scored = logs.filter(l => l.sc != null);
+    if (scored.length){
+      const best = [...scored].sort((a, b) => b.sc - a.sc || (b.d || "").localeCompare(a.d || "")).slice(0, 5);
+      h += `<div class="card"><h2>映画館で観た高スコア作品</h2>${best.map((l, i) => `<button class="rk" data-id="${esc(l.id)}"><span class="no">${i + 1}</span><span class="nm">${esc(l.t)}</span><span class="v">★${l.sc.toFixed(1)}</span></button>`).join("")}</div>`;
+      const g = new Map();
+      for (const l of scored){ const x = g.get(l.id) || [0, 0]; x[0] += l.sc; x[1]++; g.set(l.id, x); }
+      const avg = [...g].filter(([, x]) => x[1] >= 3).map(([id, x]) => [shortName(byId.get(id)) + "（" + x[1] + "本）", x[0] / x[1], id]).sort((a, b) => b[1] - a[1]);
+      if (avg.length >= 2) h += `<div class="card"><h2>スコア平均が高い映画館</h2>${rankRows(avg, "", 5, "data-id")}<p class="note">スコアつきの作品を3本以上観た映画館だけ。本数が少ないと、たまたまの差が大きく出る。</p></div>`;
+    }
+    // ちょっとした数字
+    const facts = [];
+    const ym = countBy(logs.filter(l => l.d && l.d.length >= 7), l => l.d.slice(0, 7)).sort((a, b) => b[1] - a[1])[0];
+    if (ym) facts.push(`いちばん観た月：${ym[0].slice(0, 4)}年${+ym[0].slice(5)}月（${ym[1]}本）`);
+    const multi = countBy(full, l => l.d).filter(x => x[1] >= 2);
+    if (multi.length) facts.push(`1日に2本以上観た日：${multi.length}日`);
+    if (full.length >= 2){
+      const ds = full.map(l => l.d).sort(), span = (new Date(ds[ds.length - 1]) - new Date(ds[0])) / 86400000 / 30.44;
+      if (span >= 1) facts.push(`ペース：月に${(full.length / span).toFixed(1)}本（${ds[0].replaceAll("-", "/")}〜）`);
+      let gap = 0, at = "";
+      for (let i = 1; i < ds.length; i++){ const g2 = (new Date(ds[i]) - new Date(ds[i - 1])) / 86400000; if (g2 > gap){ gap = g2; at = ds[i - 1]; } }
+      if (gap >= 14) facts.push(`いちばん間があいた期間：${Math.round(gap)}日（${at.replaceAll("-", "/")}のあと）`);
+    }
+    if (scored.length) facts.push(`映画館で観た作品のスコア平均：★${(scored.reduce((a, l) => a + l.sc, 0) / scored.length).toFixed(2)}（${scored.length}本）`);
+    if (facts.length) h += `<div class="card"><h2>ちょっとした数字</h2><ul class="facts">${facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
+  }
+  // 制覇率（期間に関係なく、いまの状態）
+  const groups = [{k:"all", n:"すべて", list:open}, ...CHAINS.map(ch => ({k:ch.k, n:ch.n, list:open.filter(c => c.chain === ch.k)})), {k:"indie", n:"ミニシアター他", list:open.filter(c => !c.chain)}];
+  h += `<div class="card"><h2>制覇率（営業中の館）</h2>${groups.filter(g => g.list.length).map(g => {
+    const w = cnt(g.list, "watched");
+    return `<button class="row" data-kind="${g.k}"><span class="nm">${g.n}</span><span class="bar"><i style="width:${w / g.list.length * 100}%"></i></span><span class="sub">${w}/${g.list.length}館</span></button>`;
+  }).join("")}<p class="note">行をタップすると、マップがその種類だけの表示に切りかわる。</p></div>`;
+  // 作品リスト・保留・行きたい
+  const inList = new Set(user.films.map(f => f[0])), done = new Set(allLg.map(l => l.t).filter(t => inList.has(t))).size;
+  h += `<div class="card"><h2>作品リスト</h2><p class="note" style="margin:0 0 8px">${user.films.length ? `Filmarksの${user.films.length}本のうち${done}本に映画館がついている。` : "設定からFilmarksの作品リストを読みこむと、作品名をえらんで記録できる。"}</p>${user.films.length ? '<button class="btn ghost" id="stFilms">作品リストから記録する</button>' : ""}</div>`;
+  if (user.pending.length) h += `<div class="card"><h2>映画館が見つからなかった記録（${user.pending.length}件）</h2>${user.pending.map((p, i) => `<button class="row" data-pend="${i}"><span class="nm">${esc(p.t)}</span><span class="sub">${esc(p.at)}</span></button>`).join("")}<p class="note">タップして、地図かリストから映画館をえらぶ。載っていない映画館は設定から追加できる。</p></div>`;
+  const wants = all.filter(c => statusOf(c) === "want");
+  if (wants.length) h += `<div class="card"><h2>行きたい映画館</h2>${wants.map(c => cinemaRow(c, PREFS[c.pref - 1])).join("")}</div>`;
+  $("pgStats").innerHTML = h;
+}
+$("pgStats").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "stShare"){ makeShare(); return; }
+  if (b.id === "stFilms"){ openFilms(); return; }
+  if (b.dataset.year !== undefined){ statYear = b.dataset.year; renderStats(); return; }
+  if (b.dataset.id){ openCinema(b.dataset.id); return; }
+  if (b.dataset.pend){ pickCinemaFor({...user.pending[+b.dataset.pend]}); return; }
+  if (b.dataset.pref){ setPage("map"); setScope({type:"pref", id:+b.dataset.pref}); return; }
+  if (b.dataset.kind){ fKind = b.dataset.kind; setPage("map"); renderFilters(); renderMap(); renderList(); }
+});
+
+/* ---------- シェア画像 ---------- */
+async function makeShare(){
+  const box = $("shareBox"); if (!box || !geo) return;
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  const D = '"Dela Gothic One","Zen Kaku Gothic New","Hiragino Sans",sans-serif', B = '"Zen Kaku Gothic New","Hiragino Sans",sans-serif';
+  try { await Promise.all([document.fonts.load('400 80px "Dela Gothic One"', "映画館0"), document.fonts.load('700 40px "Zen Kaku Gothic New"', "映画館0"), document.fonts.load('500 40px "Zen Kaku Gothic New"', "映画館0")]); } catch {}
+  const logs = periodLogs(), all = allCinemas();
+  const prefs = new Set(logs.map(l => l.c.pref));
+  let nCin = new Set(logs.map(l => l.id)).size;
+  if (!statYear){ // 全期間は、ログのない「鑑賞済み」「行ったことある」も数に入れる
+    all.filter(c => ["watched", "visited"].includes(statusOf(c))).forEach(c => prefs.add(c.pref));
+    nCin = Math.max(nCin, all.filter(c => statusOf(c) === "watched").length);
+  }
+  g.fillStyle = "#1B2038"; g.fillRect(0, 0, W, H);
+  // 見出し
+  g.fillStyle = "#fff"; g.textBaseline = "alphabetic"; g.font = "400 58px " + D; g.fillText("映画館制覇マップ", 70, 128);
+  const label = statYear ? statYear + "年のまとめ" : "これまでの記録";
+  g.font = "700 34px " + B; const lw = g.measureText(label).width + 44;
+  g.fillStyle = "#E0A019"; g.beginPath(); g.roundRect(W - 70 - lw, 82, lw, 58, 29); g.fill();
+  g.fillStyle = "#1B2038"; g.fillText(label, W - 70 - lw + 22, 123);
+  // 数字
+  const nums = [[logs.length, "本"], [nCin, "館"], [prefs.size, "都道府県"]];
+  let x = 70;
+  for (const [n, u] of nums){
+    g.fillStyle = "#fff"; g.font = "400 128px " + D; g.fillText(String(n), x, 310);
+    const w = g.measureText(String(n)).width;
+    g.fillStyle = "#C9D0DC"; g.font = "700 40px " + B; g.fillText(u, x + w + 10, 310);
+    x += w + 10 + g.measureText(u).width + 54;
+  }
+  // 日本地図（沖縄は右下に寄せて描く）
+  const top = 372, mh = 560, LAT1 = 45.8, LAT0 = 30.7, LON0 = 128.4, kx = Math.cos(37 * Math.PI / 180), sc = mh / (LAT1 - LAT0);
+  const mw = (146.3 - LON0) * kx * sc, x0 = (W - mw) / 2;
+  const P = (lon, lat) => [x0 + (lon - LON0) * kx * sc, top + (LAT1 - lat) * sc];
+  for (const f of geo.features){
+    const id = f.properties.id, oki = id === 47;
+    g.beginPath();
+    for (const poly of polysOf(f)){
+      const ring = poly[0];
+      if (oki ? (ring[0][0] < 126.5 || ring[0][1] < 25.9) : ring[0][1] < LAT0) continue; // 本土や沖縄本島から遠い島は省く
+      ring.forEach((p, i) => { const [px, py] = oki ? P(p[0] + 15.2, p[1] + 5.2) : P(p[0], p[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+      g.closePath();
+    }
+    g.fillStyle = prefs.has(id) ? "#E0465A" : "#3A4368"; g.fill();
+    g.strokeStyle = "#1B2038"; g.lineWidth = 1.2; g.stroke();
+  }
+  { const [ax, ay] = P(141.6, 33.3), [bx, by] = P(144.6, 30.9); g.strokeStyle = "#5B6480"; g.lineWidth = 2; g.strokeRect(ax, ay, bx - ax, by - ay); }
+  // よく行った映画館
   const byId = new Map(all.map(c => [c.id, c]));
-  const recent = Object.entries(user.marks).filter(([id, m]) => m.date && byId.has(id)).sort((a, b) => b[1].date.localeCompare(a[1].date)).slice(0, 8)
-    .map(([id, m]) => cinemaRow(byId.get(id), m.date.replaceAll("-", "/"))).join("");
-  const wants = all.filter(c => statusOf(c) === "want").map(c => cinemaRow(c, PREFS[c.pref-1])).join("");
-  const logs = allLogs();
-  const perCinema = [...logs.reduce((m, l) => m.set(l.id, (m.get(l.id) || 0) + 1), new Map())].filter(([id]) => byId.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    .map(([id, n]) => cinemaRow(byId.get(id), n + "本")).join("");
-  const years = [...logs.reduce((m, l) => l.d ? m.set(l.d.slice(0, 4), (m.get(l.d.slice(0, 4)) || 0) + 1) : m, new Map())].sort((a, b) => b[0] - a[0]).map(([y, n]) => `${y}年 ${n}本`).join("／");
-  const logged = new Set(logs.map(l => l.t)), done = user.films.filter(f => logged.has(f[0])).length;
-  openSheet(`
-    <div class="stub-head"><button class="x" aria-label="閉じる">×</button><h2>記録</h2></div>
-    <div class="perf" aria-hidden="true"></div>
-    <div class="stub-body set">
-      <div class="stat-big"><div><b>${cnt(all, "watched")}</b>鑑賞済み</div><div><b>${cnt(all, "visited")}</b>行ったことある</div><div><b>${cnt(all, "want")}</b>行きたい</div><div><b>${prefs}</b>鑑賞した県</div></div>
-      <h3>制覇率（営業中の館）</h3>${rows}
-      <p class="note">行をタップすると、その種類だけの表示に切りかわる。</p>
-      <h3>鑑賞ログ</h3>
-      <p class="note" style="margin:0 0 8px">${logs.length}本を記録${years ? "（" + years + "）" : ""}${user.films.length ? `。Filmarksの${user.films.length}本のうち${done}本に映画館がついている` : ""}</p>
-      ${user.films.length ? '<button class="btn ghost" id="stFilms">作品リストから記録する</button>' : '<p class="note">設定からFilmarksの作品リストを読みこむと、作品名をえらんで記録できる。</p>'}
-      ${user.pending.length ? `<h3>映画館が見つからなかった記録（${user.pending.length}件）</h3>${user.pending.map((p, i) => `<button class="row" data-pend="${i}"><span class="nm">${esc(p.t)}</span><span class="sub">${esc(p.at)}</span></button>`).join("")}<p class="note">タップして、地図かリストから映画館をえらぶ。載っていない映画館は設定から追加できる。</p>` : ""}
-      ${perCinema ? `<h3>よく行く映画館</h3>${perCinema}` : ""}
-      ${recent ? `<h3>最近の記録</h3>${recent}` : ""}
-      ${wants ? `<h3>行きたい映画館</h3>${wants}` : ""}
-    </div>`);
-  $("stFilms")?.addEventListener("click", openFilms);
-  $("sheet").querySelectorAll(".row").forEach(r => r.addEventListener("click", () => {
-    if (r.dataset.id){ openCinema(r.dataset.id); return; }
-    if (r.dataset.pend){ pickCinemaFor({...user.pending[+r.dataset.pend]}); return; }
-    fKind = r.dataset.kind; closeSheet(); renderFilters(); renderMap(); renderList();
-  }));
+  const rank = countBy(logs, l => l.id).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  let y = 1010;
+  if (rank.length){
+    g.fillStyle = "#E0A019"; g.font = "700 32px " + B; g.fillText("よく行った映画館", 70, y); y += 58;
+    for (const [i, [id, n]] of rank.entries()){
+      g.fillStyle = "#8E97B5"; g.font = "400 36px " + D; g.fillText(String(i + 1), 70, y);
+      g.fillStyle = "#fff"; g.font = "500 38px " + B;
+      let name = byId.get(id).name; while (g.measureText(name).width > 760 && name.length > 4) name = name.slice(0, -2) + "…";
+      g.fillText(name, 126, y);
+      g.font = "400 36px " + D; const t = n + "本"; g.fillText(t, W - 70 - g.measureText(t).width, y);
+      y += 56;
+    }
+  } else {
+    g.fillStyle = "#C9D0DC"; g.font = "500 36px " + B; g.fillText("観た作品を記録すると、ここにランキングが出る", 70, y + 40);
+  }
+  const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+  const name = "cinema-map-" + (statYear || "all") + ".png", file = new File([blob], name, {type:"image/png"}), url = URL.createObjectURL(blob);
+  const canShare = !!(navigator.canShare && navigator.canShare({files:[file]}));
+  box.innerHTML = `<img class="shareimg" src="${url}" alt="${esc(label)}の画像"><div class="actions" style="justify-content:center">${canShare ? '<button class="btn" id="shSend">共有する</button>' : ""}<a class="btn ghost" href="${url}" download="${name}" style="text-decoration:none;display:inline-block">画像を保存</a></div>`;
+  $("shSend")?.addEventListener("click", () => navigator.share({files:[file], title:"映画館制覇マップ"}).catch(() => {}));
 }
 
 function pickCinemaFor(pf){
   pendingFilm = pf; placing = false; closeSheet();
+  if (page !== "map") setPage("map");
   setHint("「" + (pf.t.length > 14 ? pf.t.slice(0, 14) + "…" : pf.t) + "」を観た映画館をえらぶ");
   window.scrollTo({top:0});
 }
@@ -1051,7 +1287,8 @@ $("openSet").addEventListener("click", openSettings);
 $("placeCancel").addEventListener("click", () => { placing = false; pendingFilm = null; setHint(""); });
 
 /* ---------- 起動 ---------- */
-function renderAll(){ renderTally(); renderScope(); renderFilters(); renderMap(); renderList(); }
+function renderAll(){ renderTally(); renderScope(); renderFilters(); renderMap(); renderList(); refreshPage(); }
+document.body.classList.add("pg-map");
 renderAll(); fillFilmList();
 fetch("data/japan.json").then(r => r.json()).then(g => {
   geo = g;
