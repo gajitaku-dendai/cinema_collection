@@ -275,6 +275,58 @@ function parseOverpass(json){
   }
   return out;
 }
+/* ---------- 大手チェーンは公式の劇場一覧で補正する ---------- */
+const CHAINS_VER = 1;
+let official = null; // data/chains.json: [[チェーン, 館名, 緯度, 経度, 閉館なら1], ...]
+const distM = (a, b, c, d) => Math.hypot((d - b) * Math.cos((a + c) / 2 * Math.PI / 180), c - a) * 111195;
+const okey = x => nk(x).replace(/[()（）]/g, "").toLowerCase();
+const otail = (name, chain) => { const c = CHAINS.find(c => c.k === chain); return okey(c ? name.normalize("NFKC").replace(c.re, "").replace("ローソン", "") : name); };
+function applyOfficial(list){
+  if (!official) return list;
+  list = list.filter(c => !c.id.startsWith("o:"));
+  const offs = official.map(([chain, name, lat, lon, closed]) => ({chain, name, lat, lon, closed: !!closed, k: okey(name), t: otail(name, chain)}));
+  const pairs = [];
+  offs.forEach((o, oi) => list.forEach((c, ci) => {
+    const src = c.osm || c.name, ck = okey(src), cc = chainOf(src), ct = otail(src, cc);
+    const s = ck === o.k ? 2 : ((o.t.length >= 2 && ck.includes(o.t)) || (cc && ct.length >= 2 && o.k.includes(ct))) ? 1 : 0;
+    const d = o.lat == null ? null : distM(o.lat, o.lon, c.lat, c.lon), same = cc === o.chain;
+    const ok = d == null ? (s === 2 || (s === 1 && same))
+      : s === 2 ? d < 5000
+      : s === 1 ? d < (same ? 3000 : 400)
+      : same ? d < 1200 : (!cc && d < 200);
+    if (ok) pairs.push([s, d ?? 0, oi, ci]);
+  }));
+  pairs.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const usedO = new Set(), usedC = new Map();
+  for (const [, , oi, ci] of pairs){
+    if (usedO.has(oi) || usedC.has(ci)) continue;
+    usedO.add(oi); usedC.set(ci, oi);
+  }
+  const out = [];
+  list.forEach((c, ci) => {
+    if (usedC.has(ci)){
+      const o = offs[usedC.get(ci)];
+      out.push({...c, osm: c.osm || c.name, name: o.name, chain: o.chain, closed: c.closed || o.closed});
+      return;
+    }
+    // 公式の館のすぐ近くに残った同じチェーンの地点は、別棟などの重複として1つにまとめる
+    const cc = chainOf(c.osm || c.name);
+    const near = cc && !c.closed && offs.findIndex((o, oi) => o.chain === cc && o.lat != null && usedO.has(oi) && distM(o.lat, o.lon, c.lat, c.lon) < 700);
+    if (near !== "" && near !== false && near >= 0){
+      const keep = list[[...usedC].find(([, oi]) => oi === near)[0]];
+      if (user.marks[c.id] && !user.marks[keep.id]) user.marks[keep.id] = user.marks[c.id];
+      delete user.marks[c.id];
+      return;
+    }
+    out.push(c);
+  });
+  offs.forEach((o, oi) => {
+    if (usedO.has(oi) || o.lat == null) return;
+    const pref = prefAt(o.lat, o.lon);
+    if (pref) out.push({id: "o:" + o.k, name: o.name, lat: o.lat, lon: o.lon, pref, chain: o.chain, closed: o.closed});
+  });
+  return out;
+}
 function mergeData(prev, next){
   const ids = new Set(next.map(c => c.id));
   for (const old of prev){
@@ -312,8 +364,8 @@ async function updateData(btn, errEl){
   btn.disabled = true; btn.textContent = "取りこみ中…（1〜3分かかることがある）";
   if (errEl) errEl.textContent = "";
   try {
-    const list = mergeData(data.cinemas, await fetchCinemas());
-    data = {fetchedAt: new Date().toISOString(), cinemas: list};
+    const list = applyOfficial(mergeData(data.cinemas.filter(c => !c.id.startsWith("o:")), await fetchCinemas()));
+    data = {fetchedAt: new Date().toISOString(), cv: CHAINS_VER, cinemas: list};
     save(K_DATA, data); save(K_USER, user);
     toast(list.length + "館を取りこんだ");
     closeSheet(); renderAll();
@@ -566,7 +618,7 @@ function openSettings(){
       <h3>映画館データ</h3>
       <p class="note" style="margin:0 0 8px">${data.cinemas.length}館（うち閉館${closedN}）　最終更新：${when}</p>
       <button class="btn" id="sFetch">映画館データを更新する</button><div class="err" id="sErr"></div>
-      <p class="note">出典は OpenStreetMap（© OpenStreetMap contributors、ODbL）。有志が編集している地図なので、抜けや古い情報がありうる。更新で地図から消えた映画館は「閉館」として残す。</p>
+      <p class="note">出典は OpenStreetMap（© OpenStreetMap contributors、ODbL）。有志が編集している地図なので、抜けや古い情報がありうる。更新で地図から消えた映画館は「閉館」として残す。大手8チェーンの館名と場所は、各社公式サイトの劇場一覧（2026年12月時点）で補正している。</p>
       <h3>載っていない映画館</h3>
       <button class="btn ghost" id="sAdd">地図をタップして追加する</button>
       <h3>記録のバックアップ</h3>
@@ -608,6 +660,14 @@ fetch("data/japan.json").then(r => r.json()).then(g => {
     })
   }).addTo(map);
   renderMap();
+  return fetch("data/chains.json").then(r => r.json()).then(j => {
+    official = j;
+    // 保存済みのデータにも、取りこみ直さずに公式一覧の補正をかける
+    if (data.cinemas.length && data.cv !== CHAINS_VER){
+      data = {...data, cv: CHAINS_VER, cinemas: applyOfficial(data.cinemas)};
+      save(K_DATA, data); save(K_USER, user); renderAll();
+    }
+  }).catch(() => {});
 }).catch(() => toast("都道府県の地図データを読みこめなかった"));
 </script>
 </body>
